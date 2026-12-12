@@ -35,10 +35,11 @@ nav button.on{color:var(--ac);font-weight:700}nav i{display:block;font-style:nor
 <header><h1 id="ttl">Фастфуд CRM</h1><button id="lo" style="display:none" onclick="A.out()">Выйти</button></header>
 <main id="app"><div class="card mu">Загрузка…</div></main>
 <nav id="nav"></nav>
+<input id="sf" type="file" accept="image/*" capture="user" style="display:none" onchange="A.selfie(this)">
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,collection,onSnapshot,setDoc,addDoc,deleteDoc,updateDoc,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,collection,onSnapshot,setDoc,addDoc,deleteDoc,updateDoc,getDoc,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===== ВСТАВЬТЕ СЮДА ВАШИ ДАННЫЕ ИЗ FIREBASE (шаг 2 инструкции) ===== */
 const firebaseConfig={apiKey:"AIzaSyBkpdPCuSt4MJvBgwgRCzG4axTqTNrl-fI",authDomain:"drujba69-f3991.firebaseapp.com",projectId:"drujba69-f3991",storageBucket:"drujba69-f3991.firebasestorage.app",messagingSenderId:"758274064421",appId:"1:758274064421:web:78e111598b991f743f7fcc"};
@@ -101,30 +102,37 @@ function draw(force){
   if(meDoc&&meDoc.approved)nav.innerHTML=[['sale','🧾','Продажа'],['exp','💸','Расход'],['recv','📦','Приход']].map(t=>`<button class="${t[0]===st.tab?'on':''}" onclick="A.stab('${t[0]}')"><i>${t[1]}</i>${t[2]}</button>`).join('');
  }
 }
-A.tab=t=>{tab=t;draw(1)};A.stab=t=>{st.tab=t;draw(1)};A.per=p=>{per=p;draw(1)};A.pt=v=>{pt=v;draw(1)};
+A.tab=t=>{tab=t;draw(1)};A.stab=t=>{st.tab=t;pend=null;draw(1)};A.per=p=>{per=p;draw(1)};A.pt=v=>{pt=v;draw(1)};
 A.add=i=>{st.cart[i]=(st.cart[i]||0)+1;draw(1)};A.dec=i=>{st.cart[i]=Math.max(0,(st.cart[i]||0)-1);draw(1)};
 
+let pend=null;
+const shrink=f=>new Promise((res,rej)=>{const im=new Image(),r=new FileReader();r.onload=()=>{im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.6))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(f)});
+A.photo=async inp=>{const f=inp.files[0];if(!f)return;try{pend=await shrink(f);const p=$('pv');if(p){p.src=pend;p.style.display='block'}toast('Фото добавлено')}catch(e){toast('Не удалось обработать фото',4000)}};
+const PH=()=>`<label class="mu">📷 Фото (необязательно)<input type="file" accept="image/*" capture="environment" onchange="A.photo(this)"></label><img id="pv" ${pend?`src="${pend}"`:'style="display:none"'} style="${pend?'':'display:none;'}width:100%;border-radius:10px">`;
+A.ph=async id=>{try{const s=await getDoc(doc(db,'photos',id));if(!s.exists())return toast('Фото не найдено');const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000d;z-index:20;display:flex;align-items:center;justify-content:center;padding:12px';d.onclick=()=>d.remove();d.innerHTML='<img style="max-width:100%;max-height:100%;border-radius:10px" src="'+s.data().img+'">';document.body.appendChild(d)}catch(e){er(e)}};
 /* ---------- сотрудник ---------- */
 function staffV(){
  const pts=(cfg.points&&cfg.points.length?cfg.points:['Основной филиал']);
  if(!meDoc)return `<div class="card"><b>Регистрация сотрудника</b><div style="display:grid;gap:8px;margin-top:8px"><input id="rn" placeholder="Ваше имя"><select id="rp">${pts.map(p=>`<option>${esc(p)}</option>`).join('')}</select><button class="p" onclick="A.reg()">Отправить заявку</button></div></div>`;
  if(!meDoc.approved)return `<div class="card"><b>${esc(meDoc.name)}, заявка отправлена</b><div class="mu">Владелец должен подтвердить доступ. Страница обновится сама.</div></div>`;
- const sh=shift[u.uid],on=sh&&sh.on;let h=`<div class="card"><div class="row"><div><b>${esc(meDoc.name)}</b><div class="mu">${esc(meDoc.point)}</div></div><div>${on?`<span class="ok">на смене с ${hm(sh.since)}</span>`:'<span class="mu">не на смене</span>'}</div></div><button class="${on?'':'p'}" style="width:100%;margin-top:10px" ${st.busy?'disabled':''} onclick="A.clock(${on?0:1})">${on?'Закончить смену (уход)':'Начать смену (приход)'}</button></div>`;
+ const sh=shift[u.uid],on=sh&&sh.on;let h=`<div class="card"><div class="row"><div><b>${esc(meDoc.name)}</b><div class="mu">${esc(meDoc.point)}</div></div><div>${on?`<span class="ok">на смене с ${hm(sh.since)}</span>`:'<span class="mu">не на смене</span>'}</div></div><button class="${on?'':'p'}" style="width:100%;margin-top:10px" ${st.busy?'disabled':''} onclick="A.clock(${on?0:1})">${on?'Закончить смену (селфи + уход)':'Начать смену (селфи + приход)'}</button></div>`;
  const items=cfg.items||[];
  if(st.tab==='sale'){const ids=Object.keys(st.cart).filter(k=>st.cart[k]>0&&items[k]),tot=ids.reduce((a,k)=>a+st.cart[k]*items[k].p,0);
   h+=items.length?`<div class="grid">${items.map((m,i)=>`<button class="item" onclick="A.add(${i})"><b>${esc(m.n)}</b><span class="mu">${fmt(m.p)}</span>${st.cart[i]?`<b style="color:var(--ac)">× ${st.cart[i]}</b>`:''}</button>`).join('')}</div>`:'<div class="card mu">Меню пустое.</div>';
   h+=`<div class="card"><b>Чек</b>${ids.map(k=>`<div class="row" style="margin-top:6px"><span>${esc(items[k].n)}</span><span class="qty"><button onclick="A.dec(${k})">−</button><b>${st.cart[k]}</b><button onclick="A.add(${k})">+</button></span></div>`).join('')||'<div class="mu">Нажмите на блюдо</div>'}<div class="row" style="margin-top:10px"><b>Итого</b><b style="font-size:22px">${fmt(tot)}</b></div><button class="p" style="width:100%;margin-top:8px" ${ids.length&&on&&!st.busy?'':'disabled'} onclick="A.sell()">Записать продажу</button>${on?'':'<div class="mu">Сначала отметьте приход.</div>'}</div>`}
- if(st.tab==='exp')h+=`<div class="card"><b>Расход</b><div style="display:grid;gap:8px;margin-top:8px"><select id="ec">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input id="es" inputmode="decimal" placeholder="Сумма"><input id="en" placeholder="Комментарий"><button class="p" ${st.busy?'disabled':''} onclick="A.exp()">Записать расход</button></div></div>`;
- if(st.tab==='recv')h+=`<div class="card"><b>Приход товара</b><div style="display:grid;gap:8px;margin-top:8px"><input id="vi" placeholder="Что пришло"><div class="grid"><input id="vq" inputmode="decimal" placeholder="Количество"><input id="vu" placeholder="Ед. (шт, кг, л)"></div><input id="vs" inputmode="decimal" placeholder="Сумма по накладной"><input id="vn" placeholder="Поставщик / комментарий"><button class="p" ${st.busy?'disabled':''} onclick="A.recv()">Записать приход</button></div></div>`;
+ if(st.tab==='exp')h+=`<div class="card"><b>Расход</b><div style="display:grid;gap:8px;margin-top:8px"><select id="ec">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><input id="es" inputmode="decimal" placeholder="Сумма"><input id="en" placeholder="Комментарий">${PH()}<button class="p" ${st.busy?'disabled':''} onclick="A.exp()">Записать расход</button></div></div>`;
+ if(st.tab==='recv')h+=`<div class="card"><b>Приход товара</b><div style="display:grid;gap:8px;margin-top:8px"><input id="vi" placeholder="Что пришло"><div class="grid"><input id="vq" inputmode="decimal" placeholder="Количество"><input id="vu" placeholder="Ед. (шт, кг, л)"></div><input id="vs" inputmode="decimal" placeholder="Сумма по накладной"><input id="vn" placeholder="Поставщик / комментарий">${PH()}<button class="p" ${st.busy?'disabled':''} onclick="A.recv()">Записать приход</button></div></div>`;
  return h;
 }
 const base=()=>({uid:u.uid,name:meDoc.name,point:meDoc.point,t:Date.now()});
-async function put(o,msg){st.busy=true;draw(1);try{await addDoc(collection(db,'log'),Object.assign(base(),o));toast(msg)}catch(e){er(e)}st.busy=false;draw(1)}
+async function put(o,msg){st.busy=true;draw(1);try{if(pend){const pr=await addDoc(collection(db,'photos'),{uid:u.uid,t:Date.now(),img:pend});o.photoId=pr.id;pend=null}await addDoc(collection(db,'log'),Object.assign(base(),o));toast(msg)}catch(e){er(e)}st.busy=false;draw(1)}
 A.reg=async()=>{const n=val('rn');if(!n)return toast('Введите имя');try{await setDoc(doc(db,'staff',u.uid),{name:n,point:$('rp').value,approved:false})}catch(e){er(e)}};
-A.clock=async on=>{const b=base(),sh=shift[u.uid];try{
- if(on){await setDoc(doc(db,'shift',u.uid),{on:true,since:b.t,name:b.name,point:b.point});await addDoc(collection(db,'log'),{...b,type:'in'});toast('Приход отмечен')}
- else{await setDoc(doc(db,'shift',u.uid),{on:false,since:0,name:b.name,point:b.point});await addDoc(collection(db,'log'),{...b,type:'out',dur:sh&&sh.since?b.t-sh.since:0});toast('Уход отмечен')}
-}catch(e){er(e)}};
+A.clock=on=>{st.want=on;const f=$('sf');f.value='';f.click()};
+A.selfie=async inp=>{const f=inp.files[0];if(!f)return;const on=st.want,b=base(),sh=shift[u.uid];st.busy=true;draw(1);
+ try{const img=await shrink(f),pr=await addDoc(collection(db,'photos'),{uid:u.uid,t:Date.now(),img});
+  if(on){await setDoc(doc(db,'shift',u.uid),{on:true,since:b.t,name:b.name,point:b.point});await addDoc(collection(db,'log'),{...b,type:'in',photoId:pr.id});toast('Приход отмечен')}
+  else{await setDoc(doc(db,'shift',u.uid),{on:false,since:0,name:b.name,point:b.point});await addDoc(collection(db,'log'),{...b,type:'out',photoId:pr.id,dur:sh&&sh.since?b.t-sh.since:0});toast('Уход отмечен')}
+ }catch(e){er(e)}st.busy=false;draw(1)};
 A.sell=async()=>{const it=cfg.items||[],items=Object.keys(st.cart).filter(k=>st.cart[k]>0&&it[k]).map(k=>({n:it[k].n,p:it[k].p,c:it[k].c||0,k:st.cart[k]}));if(!items.length)return;st.cart={};await put({type:'sale',items,total:items.reduce((a,i)=>a+i.p*i.k,0),cost:items.reduce((a,i)=>a+i.c*i.k,0)},'Продажа записана')};
 A.exp=async()=>{const s=num('es');if(s<=0)return toast('Введите сумму');await put({type:'exp',cat:$('ec').value,sum:s,note:val('en')},'Расход записан')};
 A.recv=async()=>{const i=val('vi'),q=num('vq');if(!i||q<=0)return toast('Укажите товар и количество');await put({type:'recv',item:i,qty:q,unit:val('vu')||'шт',sum:num('vs'),note:val('vn')},'Приход записан')};
@@ -137,9 +145,12 @@ function line(l){const w=esc(l.name)+(l.point?' · '+esc(l.point):'');
  if(l.type==='exp')return[l.cat==='Чрезвычайная ситуация'?'🚨':'💸',w+': '+esc(l.cat)+(l.note?' — '+esc(l.note):''),'−'+fmt(l.sum)];
  return['📦',w+': '+esc(l.item)+' × '+esc(l.qty)+' '+esc(l.unit)+(l.note?' — '+esc(l.note):''),l.sum?fmt(l.sum):''];}
 const evs=a=>a.map(l=>{const r=line(l);return `<div class="ev"><span>${r[0]}</span><div>${r[1]}<div class="mu">${new Date(l.t).toLocaleDateString('ru-RU')} ${hm(l.t)}</div></div><b>${r[2]}</b></div>`}).join('')||'<div class="mu">Пока пусто</div>';
+function extra(){const t0=sod(Date.now()),sl=logs.filter(l=>l.type==='sale'),days=[...Array(7)].map((_,i)=>{const d=t0-(6-i)*864e5;return{d,v:sl.filter(l=>l.t>=d&&l.t<d+864e5).reduce((a,l)=>a+l.total,0)}}),mx=Math.max(1,...days.map(x=>x.v)),y=days[5].v,td=days[6].v,df=y?Math.round((td-y)/y*100):null;
+ return `<div class="card"><div class="row"><b>7 дней</b><span class="mu">вчера ${fmt(y)}${df===null?'':` · <b class="${df<0?'bad':'ok'}">${df>0?'+':''}${df}%</b>`}</span></div><div style="display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px">${days.map(x=>`<div style="flex:1;background:var(--ac);border-radius:4px 4px 0 0;min-height:2px;height:${x.v/mx*100}%"></div>`).join('')}</div><div class="mu" style="display:flex;gap:6px">${days.map(x=>`<span style="flex:1;text-align:center;font-size:11px">${new Date(x.d).toLocaleDateString('ru-RU',{weekday:'short'})}</span>`).join('')}</div></div>`}
+function topC(S){const t={};S.forEach(l=>(l.items||[]).forEach(i=>t[i.n]=(t[i.n]||0)+i.k));const a=Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,6);return `<div class="card"><b>Хиты продаж</b>${a.map(c=>`<div class="row" style="margin-top:6px"><span>${esc(c[0])}</span><b>${c[1]} шт</b></div>`).join('')||'<div class="mu">Нет продаж</div>'}</div>`}
 function now(){const t0=sod(Date.now()),L=logs.filter(l=>l.t>=t0),S=L.filter(l=>l.type==='sale'),on=Object.keys(shift).filter(k=>shift[k]&&shift[k].on);
  return `<div class="card"><div class="mu">Выручка сегодня</div><div class="big">${fmt(S.reduce((a,l)=>a+l.total,0))}</div><div class="mu">${S.length} чеков · расходы ${fmt(L.filter(l=>l.type==='exp').reduce((a,l)=>a+l.sum,0))}</div></div>
- <div class="card"><b>На смене сейчас: ${on.length}</b>${on.map(k=>`<div class="row" style="margin-top:6px"><span>${esc(shift[k].name)} <span class="mu">${esc(shift[k].point)}</span></span><span class="mu">с ${hm(shift[k].since)}</span></div>`).join('')||'<div class="mu">Никого</div>'}</div>
+ ${extra()}<div class="card"><b>На смене сейчас: ${on.length}</b>${on.map(k=>`<div class="row" style="margin-top:6px"><span>${esc(shift[k].name)} <span class="mu">${esc(shift[k].point)}</span></span><span class="mu">с ${hm(shift[k].since)}</span></div>`).join('')||'<div class="mu">Никого</div>'}</div>
  <div class="card"><b>Последние действия</b>${evs(logs.slice(0,15))}</div>`}
 function stats(){const s0=sod(Date.now())-(per-1)*864e5,L=logs.filter(l=>l.t>=s0&&(!pt||l.point===pt)),S=L.filter(l=>l.type==='sale'),E=L.filter(l=>l.type==='exp'),R=L.filter(l=>l.type==='recv');
  const rev=S.reduce((a,l)=>a+l.total,0),cost=S.reduce((a,l)=>a+l.cost,0),ex=E.reduce((a,l)=>a+l.sum,0),w={},cat={};
@@ -149,14 +160,16 @@ function stats(){const s0=sod(Date.now())-(per-1)*864e5,L=logs.filter(l=>l.t>=s0
  <div class="card"><div class="mu">Выручка</div><div class="big">${fmt(rev)}</div><div class="mu">${S.length} чеков · средний ${fmt(S.length?rev/S.length:0)}</div></div>
  <div class="grid"><div class="card"><div class="mu">Валовая прибыль</div><b>${fmt(rev-cost)}</b></div><div class="card"><div class="mu">После расходов</div><b class="${rev-cost-ex<0?'bad':'ok'}">${fmt(rev-cost-ex)}</b></div><div class="card"><div class="mu">Расходы</div><b>${fmt(ex)}</b></div><div class="card"><div class="mu">Закупки</div><b>${fmt(R.reduce((a,l)=>a+(l.sum||0),0))}</b></div></div>
  <div class="card"><b>Сотрудники</b>${Object.values(w).map(o=>`<div class="row" style="margin-top:6px"><span>${esc(o.n)}</span><span class="mu">${o.c} чеков · ${dur(o.h)}</span><b>${fmt(o.s)}</b></div>`).join('')||'<div class="mu">Нет данных</div>'}</div>
- <div class="card"><b>Расходы по статьям</b>${Object.entries(cat).map(c=>`<div class="row" style="margin-top:6px"><span>${esc(c[0])}</span><b>${fmt(c[1])}</b></div>`).join('')||'<div class="mu">Нет расходов</div>'}</div>`}
+ ${topC(S)}<div class="card"><b>Расходы по статьям</b>${Object.entries(cat).map(c=>`<div class="row" style="margin-top:6px"><span>${esc(c[0])}</span><b>${fmt(c[1])}</b></div>`).join('')||'<div class="mu">Нет расходов</div>'}</div>`}
 function ppl(){const ids=Object.keys(staff),pend=ids.filter(k=>!staff[k].approved),ok=ids.filter(k=>staff[k].approved);
  return `<div class="card"><b>Новые заявки: ${pend.length}</b>${pend.map(k=>`<div class="row" style="margin-top:8px"><span>${esc(staff[k].name)} <span class="mu">${esc(staff[k].point)}</span></span><span><button class="p" onclick="A.ap('${k}',true)">Принять</button> <button onclick="A.rm('${k}')">✕</button></span></div>`).join('')||'<div class="mu">Нет</div>'}</div>
  <div class="card"><b>Сотрудники: ${ok.length}</b>${ok.map(k=>`<div class="row" style="margin-top:8px"><span>${esc(staff[k].name)} <span class="mu">${esc(staff[k].point)}${shift[k]&&shift[k].on?' · <span class="ok">на смене</span>':''}</span></span><button onclick="A.ap('${k}',false)">Закрыть доступ</button></div>`).join('')||'<div class="mu">Пока никого</div>'}</div>`}
 A.ap=async(k,v)=>{try{await updateDoc(doc(db,'staff',k),{approved:v})}catch(e){er(e)}};
 A.rm=async k=>{try{await deleteDoc(doc(db,'staff',k))}catch(e){er(e)}};
-function feed(){return `<div class="card"><b>Все действия</b>${logs.slice(0,120).map(l=>{const r=line(l);return `<div class="ev"><span>${r[0]}</span><div>${r[1]}<div class="mu">${new Date(l.t).toLocaleDateString('ru-RU')} ${hm(l.t)}</div></div><span style="text-align:right"><b>${r[2]}</b><br><button style="padding:2px 8px" onclick="A.dl('${l.id}')">✕</button></span></div>`}).join('')||'<div class="mu">Пока пусто</div>'}</div>`}
-A.dl=async id=>{try{await deleteDoc(doc(db,'log',id))}catch(e){er(e)}};
+let fl='all';A.fl=v=>{fl=v;draw(1)};
+function feed(){const T=[['all','Все'],['sale','Покупки'],['recv','Приходы'],['exp','Расходы'],['att','Посещаемость']],ty={sale:['sale'],recv:['recv'],exp:['exp'],att:['in','out']},L=logs.filter(l=>fl==='all'||ty[fl].includes(l.type));
+ return `<div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0">${T.map(t=>`<button style="white-space:nowrap" class="${fl===t[0]?'p':''}" onclick="A.fl('${t[0]}')">${t[1]}</button>`).join('')}</div><div class="card"><b>${T.find(t=>t[0]===fl)[1]}: ${L.length}</b>${fl==='att'||fl==='all'?'':` <span class="mu">· ${fmt(L.reduce((a,l)=>a+(l.total||l.sum||0),0))}</span>`}${L.slice(0,120).map(l=>{const r=line(l);return `<div class="ev"><span>${r[0]}</span><div>${r[1]}<div class="mu">${new Date(l.t).toLocaleDateString('ru-RU')} ${hm(l.t)}</div></div><span style="text-align:right"><b>${r[2]}</b><br>${l.photoId?`<button style="padding:2px 8px" onclick="A.ph('${l.photoId}')">📷</button> `:''}<button style="padding:2px 8px" onclick="A.dl('${l.id}')">✕</button></span></div>`}).join('')||'<div class="mu">Пока пусто</div>'}</div>`}
+A.dl=async id=>{try{const l=logs.find(x=>x.id===id);if(l&&l.photoId)await deleteDoc(doc(db,'photos',l.photoId));await deleteDoc(doc(db,'log',id))}catch(e){er(e)}};
 async function save(redraw){if(redraw){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();dirty=false;draw(1)}
  try{await setDoc(doc(db,'config','main'),{ownerUid:cfg.ownerUid,items:cfg.items||[],points:cfg.points||[],cur:cfg.cur||'сум'});toast('Сохранено')}catch(e){er(e)}}
 A.mset=(i,k,v)=>{const m=cfg.items[i];if(!m)return;if(k==='n')m.n=String(v).trim()||m.n;else m[k]=parseFloat(String(v).replace(/\s/g,'').replace(',','.'))||0;save(false)};
